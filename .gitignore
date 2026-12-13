@@ -39,3 +39,16 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Editor temporary files
+*.swp
+*.swo
+*~
+
+# Python environment and cache
+.venv/
+__pycache__/
+*.pyc
+
+# Private keys
+*.key
