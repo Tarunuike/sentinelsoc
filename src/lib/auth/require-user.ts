@@ -1,9 +1,12 @@
-
 import "server-only";
 
 import { connection } from "next/server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import {
+  getSessionIdentity,
+  validateSession,
+} from "@/lib/auth/session-manager";
 
 export type Role = "admin" | "analyst" | "viewer";
 
@@ -14,7 +17,6 @@ export async function requireUser(
     "viewer",
   ]
 ) {
-  // Authentication must execute at request time.
   await connection();
 
   const supabase = await createClient();
@@ -26,6 +28,27 @@ export async function requireUser(
 
   if (authError || !user) {
     redirect("/login");
+  }
+
+  const identity = await getSessionIdentity();
+
+  if (
+    !identity ||
+    identity.userId !== user.id
+  ) {
+    redirect("/login?error=access_denied");
+  }
+
+  const session = await validateSession(identity);
+
+  if (!session.valid) {
+    if (session.reason === "database_error") {
+      throw new Error(
+        "Session validation service unavailable."
+      );
+    }
+
+    redirect("/login?error=access_denied");
   }
 
   const { data: profile, error } = await supabase
@@ -43,5 +66,5 @@ export async function requireUser(
     redirect("/login?error=access_denied");
   }
 
-  return { user, profile };
+  return { user, profile, session };
 }
