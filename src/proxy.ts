@@ -1,4 +1,3 @@
-
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -13,29 +12,28 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => {
             request.cookies.set(name, value);
           });
 
           response = NextResponse.next({ request });
 
-          cookiesToSet.forEach(
-            ({ name, value, options }) => {
-              response.cookies.set(name, value, options);
-            }
-          );
+          cookiesToSet.forEach(({ name, value, options }) => {
+            response.cookies.set(name, value, options);
+          });
+
+          for (const [key, value] of Object.entries(headers ?? {})) {
+            response.headers.set(key, value);
+          }
         },
       },
     }
   );
 
-  await supabase.auth.getUser();
+  await supabase.auth.getClaims();
 
-  response.headers.set(
-    "Cache-Control",
-    "private, no-store"
-  );
+  response.headers.set("Cache-Control", "private, no-store");
 
   return response;
 }
@@ -43,4 +41,3 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: ["/soc/:path*", "/login"],
 };
-
