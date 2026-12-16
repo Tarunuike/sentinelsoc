@@ -14,6 +14,7 @@ import {
 
 import { requireUser } from "@/lib/auth/require-user";
 import { logout } from "./actions";
+import SessionMonitor from "@/components/auth/SessionMonitor";
 
 const modules = [
   {
@@ -41,7 +42,7 @@ const modules = [
 async function PrivateDashboard() {
   await connection();
 
-  const { user, profile } = await requireUser();
+  const { user, profile, session } = await requireUser();
 
   return (
     <main className="min-h-screen bg-[#080d17] p-6 text-slate-200 md:p-10">
@@ -103,6 +104,8 @@ async function PrivateDashboard() {
 
         </div>
       </section>
+
+      <SessionMonitor remainingSeconds={session.remainingSeconds} />
 
       {/* SOC Modules */}
       <section className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

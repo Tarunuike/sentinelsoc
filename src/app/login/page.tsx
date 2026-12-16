@@ -9,6 +9,7 @@ import {
 import { login } from "./actions";
 
 const errors: Record<string, string> = {
+  session_expired: "Your session has ended. Please sign in again.",
   invalid_input: "Please enter valid credentials.",
   invalid_credentials: "Invalid email or password.",
   access_denied: "Access denied. Contact your administrator.",
