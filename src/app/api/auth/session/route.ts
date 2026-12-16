@@ -5,16 +5,34 @@ import {
   validateSession,
 } from "@/lib/auth/session-manager";
 
-function respond(
-  data: object,
-  status = 200
-) {
+function respond(data: object, status = 200) {
   return NextResponse.json(data, {
     status,
     headers: {
       "Cache-Control": "private, no-store",
     },
   });
+}
+
+function isAllowedOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+
+  if (!origin) {
+    return false;
+  }
+
+  const allowedOrigins = new Set<string>();
+
+  if (process.env.NODE_ENV === "development") {
+    allowedOrigins.add("http://localhost:3000");
+    allowedOrigins.add("http://127.0.0.1:3000");
+  }
+
+  if (process.env.APP_ORIGIN) {
+    allowedOrigins.add(process.env.APP_ORIGIN);
+  }
+
+  return allowedOrigins.has(origin);
 }
 
 async function checkSession(touch: boolean) {
@@ -63,9 +81,9 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
-  const origin = request.headers.get("origin");
+  if (!isAllowedOrigin(request)) {
+    console.warn("Session activity rejected: invalid origin");
 
-  if (origin !== request.nextUrl.origin) {
     return respond({
       valid: false,
       reason: "invalid_origin",
