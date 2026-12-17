@@ -66,6 +66,17 @@ async function PrivateDashboard() {
           </div>
         </div>
 
+        <div className="flex flex-wrap items-center gap-3">
+          {profile.role === "admin" && (
+            <Link
+              href="/soc/settings/sessions"
+              className="flex items-center gap-2 rounded-lg border border-sky-800 px-4 py-2 text-sky-400 transition hover:bg-sky-950/40"
+            >
+              <ShieldCheck size={16} />
+              Session Management
+            </Link>
+          )}
+
         <form action={logout}>
           <button
             type="submit"
@@ -75,6 +86,7 @@ async function PrivateDashboard() {
             Sign out
           </button>
         </form>
+        </div>
       </header>
 
       {/* Authenticated User Information */}
