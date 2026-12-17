@@ -7,6 +7,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { login } from "./actions";
+import LoginSubmitButton from "./LoginSubmitButton";
 
 const errors: Record<string, string> = {
   session_expired: "Your session has ended. Please sign in again.",
@@ -116,12 +117,7 @@ export default function LoginPage({
               />
             </div>
 
-            <button
-              type="submit"
-              className="w-full rounded-lg bg-sky-600 py-3 font-semibold text-white transition hover:bg-sky-500"
-            >
-              Sign in securely
-            </button>
+            <LoginSubmitButton />
           </form>
 
           <div className="mt-6 border-t border-slate-800 pt-5">
