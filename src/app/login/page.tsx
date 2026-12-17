@@ -13,6 +13,8 @@ const errors: Record<string, string> = {
   invalid_input: "Please enter valid credentials.",
   invalid_credentials: "Invalid email or password.",
   access_denied: "Access denied. Contact your administrator.",
+  rate_limited: "Too many login attempts. Please try again later.",
+  service_unavailable: "Sign-in is temporarily unavailable. Please try again later.",
 };
 
 async function LoginError({

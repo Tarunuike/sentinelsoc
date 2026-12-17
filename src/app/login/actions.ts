@@ -1,13 +1,23 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { z } from "zod";
+
 import { createClient } from "@/lib/supabase/server";
 import {
   getSessionIdentity,
   registerSession,
 } from "@/lib/auth/session-manager";
-import { writeAuthAuditLog } from "@/lib/auth/audit-logger";
-import { z } from "zod";
+import {
+  writeAuthAuditLog,
+} from "@/lib/auth/audit-logger";
+import {
+  normalizeLoginEmail,
+} from "@/lib/auth/login-identifier";
+import {
+  reserveLoginAttempt,
+  markLoginAttemptSuccessful,
+} from "@/lib/auth/login-rate-limiter";
 
 const loginSchema = z.object({
   email: z.email().max(254),
@@ -34,11 +44,40 @@ export async function login(formData: FormData) {
     redirect("/login?error=invalid_input");
   }
 
+  const email = normalizeLoginEmail(
+    parsed.data.email
+  );
+
+  // STEP 1: Reserve an attempt before authentication.
+  let admission;
+
+  try {
+    admission = await reserveLoginAttempt(email);
+  } catch {
+    // Fail closed if the protection service is unavailable.
+    redirect("/login?error=service_unavailable");
+  }
+
+  // STEP 2: Block requests over the configured threshold.
+  if (!admission.allowed) {
+    await logEventSafely({
+      eventType: "rate_limit_exceeded",
+      severity: "high",
+      details: {
+        reason: "too_many_login_attempts",
+        source: "web_login",
+      },
+    });
+
+    redirect("/login?error=rate_limited");
+  }
+
+  // STEP 3: Perform password authentication.
   const supabase = await createClient();
 
   const { data, error } =
     await supabase.auth.signInWithPassword({
-      email: parsed.data.email,
+      email,
       password: parsed.data.password,
     });
 
@@ -54,6 +93,20 @@ export async function login(formData: FormData) {
     redirect("/login?error=invalid_credentials");
   }
 
+  // STEP 4: Record successful password authentication.
+  try {
+    await markLoginAttemptSuccessful(
+      admission.attemptId
+    );
+  } catch {
+    await supabase.auth.signOut({
+      scope: "local",
+    });
+
+    redirect("/login?error=service_unavailable");
+  }
+
+  // STEP 5: Verify access to SentinelSOC.
   const { data: profile, error: profileError } =
     await supabase
       .from("profiles")
@@ -76,28 +129,39 @@ export async function login(formData: FormData) {
       },
     });
 
-    await supabase.auth.signOut({ scope: "local" });
+    await supabase.auth.signOut({
+      scope: "local",
+    });
 
     redirect("/login?error=access_denied");
   }
 
+  // STEP 6: Obtain the verified Supabase session.
   const identity = await getSessionIdentity();
 
   if (
     !identity ||
     identity.userId !== data.user.id
   ) {
-    await supabase.auth.signOut({ scope: "local" });
+    await supabase.auth.signOut({
+      scope: "local",
+    });
+
     redirect("/login?error=access_denied");
   }
 
+  // STEP 7: Register the database-backed SOC session.
   try {
     await registerSession(identity);
   } catch {
-    await supabase.auth.signOut({ scope: "local" });
+    await supabase.auth.signOut({
+      scope: "local",
+    });
+
     redirect("/login?error=access_denied");
   }
 
+  // STEP 8: Write the authentication audit event.
   await logEventSafely({
     eventType: "login_success",
     userId: identity.userId,
