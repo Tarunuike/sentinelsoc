@@ -143,9 +143,18 @@ async function PrivateDashboard() {
                 {item.description}
               </p>
 
-              <p className="mt-4 text-xs text-amber-400">
-                Coming soon
-              </p>
+              {item.title === "Endpoints" ? (
+                <Link
+                  href="/soc/endpoints"
+                  className="mt-4 inline-block text-sm text-sky-400 hover:text-sky-300"
+                >
+                  Open Endpoint Dashboard
+                </Link>
+              ) : (
+                <p className="mt-4 text-xs text-amber-400">
+                  Coming soon
+                </p>
+              )}
             </div>
           );
         })}
