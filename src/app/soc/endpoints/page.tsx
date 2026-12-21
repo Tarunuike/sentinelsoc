@@ -11,6 +11,7 @@ import {
 import { requireUser } from "@/lib/auth/require-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import RegisterEndpointForm from "./RegisterEndpointForm";
+import EndpointManagement from "./EndpointManagement";
 import SessionMonitor from "@/components/auth/SessionMonitor";
 
 type Endpoint = {
@@ -207,6 +208,9 @@ async function EndpointContent() {
                     <th className="px-5 py-4">Agent</th>
                     <th className="px-5 py-4">Last Seen</th>
                     <th className="px-5 py-4">Status</th>
+                    {profile.role === "admin" && (
+                      <th className="px-5 py-4">Manage</th>
+                    )}
                   </tr>
                 </thead>
 
@@ -247,6 +251,18 @@ async function EndpointContent() {
                             {online ? "● Online" : "● Offline"}
                           </span>
                         </td>
+
+                        {profile.role === "admin" && (
+                          <td className="px-5 py-4">
+                            <EndpointManagement
+                              endpointId={endpoint.id}
+                              hostname={endpoint.hostname}
+                              operatingSystem={endpoint.operating_system}
+                              isActive={endpoint.is_active}
+                              lastSeen={endpoint.last_seen}
+                            />
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
