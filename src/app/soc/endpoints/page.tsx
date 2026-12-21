@@ -10,6 +10,8 @@ import {
 
 import { requireUser } from "@/lib/auth/require-user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import RegisterEndpointForm from "./RegisterEndpointForm";
+import SessionMonitor from "@/components/auth/SessionMonitor";
 
 type Endpoint = {
   id: string;
@@ -50,7 +52,7 @@ async function EndpointContent() {
 
   // Authorize the user before using the
   // trusted server-side database client.
-  const { session } = await requireUser([
+  const { session, profile } = await requireUser([
     "admin",
     "analyst",
     "viewer",
@@ -129,6 +131,14 @@ async function EndpointContent() {
             Windows and Linux computers.
           </p>
         </section>
+
+        <SessionMonitor
+          remainingSeconds={session.remainingSeconds}
+        />
+
+        {profile.role === "admin" && (
+          <RegisterEndpointForm />
+        )}
 
         <section className="mt-6 grid gap-4 sm:grid-cols-3">
           {[
