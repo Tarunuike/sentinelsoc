@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   MoreVertical,
   Info,
@@ -289,8 +290,6 @@ export default function EndpointManagement(
   const [selectedAction, setSelectedAction] =
     useState<EndpointAction | null>(null);
 
-  const [showDetails, setShowDetails] = useState(false);
-
   function openAction(action: EndpointAction) {
     setMenuOpen(false);
     setSelectedAction(action);
@@ -311,17 +310,13 @@ export default function EndpointManagement(
 
         {menuOpen && (
           <div className="absolute right-0 top-full z-20 mt-2 w-56 rounded-lg border border-slate-700 bg-[#111827] p-2 shadow-xl">
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setShowDetails(true);
-              }}
+            <Link
+              href={`/soc/endpoints/${endpoint.endpointId}`}
               className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm hover:bg-slate-800"
             >
               <Info size={16} />
               View details
-            </button>
+            </Link>
 
             {endpoint.isActive ? (
               <>
@@ -377,60 +372,6 @@ export default function EndpointManagement(
         />
       )}
 
-      {showDetails && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Endpoint details"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
-        >
-          <div className="w-full max-w-lg rounded-xl border border-slate-700 bg-[#111827] p-6 text-slate-200">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">
-                Endpoint details
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowDetails(false)}
-                aria-label="Close details"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <dl className="mt-5 space-y-3 text-sm">
-              <div>
-                <dt className="text-slate-400">Hostname</dt>
-                <dd>{endpoint.hostname}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Operating system</dt>
-                <dd>{endpoint.operatingSystem}</dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Endpoint ID</dt>
-                <dd className="break-all font-mono text-xs">
-                  {endpoint.endpointId}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Registration status</dt>
-                <dd>
-                  {endpoint.isActive ? "Enabled" : "Disabled"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-slate-400">Last seen</dt>
-                <dd>
-                  {endpoint.lastSeen
-                    ? new Date(endpoint.lastSeen).toLocaleString("en-IN")
-                    : "Never"}
-                </dd>
-              </div>
-            </dl>
-          </div>
-        </div>
-      )}
     </>
   );
 }

@@ -84,9 +84,11 @@ export async function getEndpointDetails(
     })
   );
 
+
   return {
     endpoint,
     credentials,
     auditLogs: auditResult.data ?? [],
+    checkedAt: now,
   };
 }
