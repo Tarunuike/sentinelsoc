@@ -1,6 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+
+import {
+  getEndpointStatus,
+  endpointStatusColors,
+} from "@/lib/agents/endpoint-status";
+
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
@@ -62,15 +68,10 @@ async function EndpointDetails({
   ).length;
   
   
-  const lastSeenMs = endpoint.last_seen
-  ? Date.parse(endpoint.last_seen)
-  : NaN;
-
-  const isOnline =
-   endpoint.is_active &&
-   Number.isFinite(lastSeenMs) &&
-   lastSeenMs <= checkedAt &&
-   checkedAt - lastSeenMs < 120_000;
+  const status = getEndpointStatus(
+    endpoint,
+    checkedAt
+  );
  
   
 
@@ -139,23 +140,9 @@ async function EndpointDetails({
 
             <div className="flex gap-2 text-sm">
               <span
-                className={
-                  endpoint.is_active
-                    ? "rounded-md bg-emerald-950/50 px-3 py-1 text-emerald-400"
-                    : "rounded-md bg-amber-950/50 px-3 py-1 text-amber-400"
-                }
+                className={`rounded-md bg-slate-900 px-3 py-1 ${endpointStatusColors[status]}`}
               >
-                {endpoint.is_active ? "Enabled" : "Disabled"}
-              </span>
-
-              <span
-                className={
-                  isOnline
-                    ? "rounded-md bg-emerald-950/50 px-3 py-1 text-emerald-400"
-                    : "rounded-md bg-red-950/50 px-3 py-1 text-red-400"
-                }
-              >
-                {isOnline ? "Online" : "Offline"}
+                {status}
               </span>
             </div>
           </div>

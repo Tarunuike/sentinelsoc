@@ -1,6 +1,12 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+
+import {
+  getEndpointStatus,
+  endpointStatusColors,
+} from "@/lib/agents/endpoint-status";
+
 import {
   ArrowLeft,
   Monitor,
@@ -35,18 +41,13 @@ function formatDate(value: string | null) {
   }).format(new Date(value));
 }
 
-function isOnline(endpoint: Endpoint) {
-  if (!endpoint.is_active || !endpoint.last_seen) {
-    return false;
-  }
+function classifyEndpoints(endpoints: Endpoint[]) {
+  const checkedAt = Date.now();
 
-  const lastSeen = Date.parse(endpoint.last_seen);
-
-  return (
-    Number.isFinite(lastSeen) &&
-    lastSeen <= Date.now() &&
-    Date.now() - lastSeen < 120_000
-  );
+  return endpoints.map((endpoint) => ({
+    endpoint,
+    status: getEndpointStatus(endpoint, checkedAt),
+  }));
 }
 
 async function EndpointContent() {
@@ -80,8 +81,19 @@ async function EndpointContent() {
 
   const endpoints = (data ?? []) as Endpoint[];
 
-  const activeCount = endpoints.filter(isOnline).length;
-  const offlineCount = endpoints.length - activeCount;
+  const classified = classifyEndpoints(endpoints);
+
+  const activeCount = classified.filter(
+    (item) => item.status === "Online"
+  ).length;
+
+  const offlineCount = classified.filter(
+    (item) => item.status === "Offline"
+  ).length;
+
+  const disabledCount = classified.filter(
+    (item) => item.status === "Disabled"
+  ).length;
 
   return (
     <main className="min-h-screen bg-[#080d17] p-6 text-slate-200 md:p-10">
@@ -142,7 +154,7 @@ async function EndpointContent() {
           <RegisterEndpointForm />
         )}
 
-        <section className="mt-6 grid gap-4 sm:grid-cols-3">
+        <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               label: "Total Endpoints",
@@ -158,6 +170,11 @@ async function EndpointContent() {
               label: "Offline",
               count: offlineCount,
               color: "text-red-400",
+            },
+            {
+              label: "Disabled",
+              count: disabledCount,
+              color: "text-amber-400",
             },
           ].map((item) => (
             <div
@@ -216,8 +233,7 @@ async function EndpointContent() {
                 </thead>
 
                 <tbody className="divide-y divide-slate-800">
-                  {endpoints.map((endpoint) => {
-                    const online = isOnline(endpoint);
+                  {classified.map(({ endpoint, status }) => {
 
                     return (
                       <tr key={endpoint.id}>
@@ -243,13 +259,9 @@ async function EndpointContent() {
 
                         <td className="px-5 py-4">
                           <span
-                            className={
-                              online
-                                ? "text-emerald-400"
-                                : "text-red-400"
-                            }
+                            className={endpointStatusColors[status]}
                           >
-                            {online ? "● Online" : "● Offline"}
+                            {`● ${status}`}
                           </span>
                         </td>
 
