@@ -22,6 +22,7 @@ type Endpoint = {
   agent_version: string | null;
   last_seen: string | null;
   is_active: boolean;
+  management_version: number;
 };
 
 function formatDate(value: string | null) {
@@ -64,7 +65,7 @@ async function EndpointContent() {
   const { data, error } = await supabase
     .from("endpoints")
     .select(
-      "id,hostname,operating_system,ip_address,agent_version,last_seen,is_active"
+      "id,hostname,operating_system,ip_address,agent_version,last_seen,is_active,management_version"
     )
     .order("created_at", { ascending: false })
     .limit(100);
@@ -259,6 +260,7 @@ async function EndpointContent() {
                               hostname={endpoint.hostname}
                               operatingSystem={endpoint.operating_system}
                               isActive={endpoint.is_active}
+                              managementVersion={endpoint.management_version}
                               lastSeen={endpoint.last_seen}
                             />
                           </td>

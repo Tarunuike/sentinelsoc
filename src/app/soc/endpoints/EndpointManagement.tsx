@@ -32,6 +32,7 @@ type Props = {
   hostname: string;
   operatingSystem: string;
   isActive: boolean;
+  managementVersion: number;
   lastSeen: string | null;
 };
 
@@ -92,6 +93,14 @@ function ManagementDialog({
     manageEndpointAction,
     initialState
   );
+
+  const [expectedVersion] = useState(
+    endpoint.managementVersion
+  );
+
+  const needsRefresh =
+    state.status === "error" &&
+    state.refreshRequired === true;
 
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
@@ -214,7 +223,7 @@ function ManagementDialog({
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={needsRefresh ? closeAndRefresh : onClose}
               disabled={pending}
             className="rounded-lg p-2 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Close"
@@ -258,6 +267,11 @@ function ManagementDialog({
           />
           <input
             type="hidden"
+            name="expectedVersion"
+            value={expectedVersion}
+          />
+          <input
+            type="hidden"
             name="action"
             value={action}
           />
@@ -268,11 +282,22 @@ function ManagementDialog({
           />
 
           <div className="flex flex-wrap gap-3">
-            <SubmitButton action={action} />
+            {needsRefresh ? (
+              <button
+                type="button"
+                disabled={pending}
+                onClick={closeAndRefresh}
+                className="rounded-lg bg-sky-600 px-4 py-2 text-sm text-white hover:bg-sky-500 disabled:opacity-50"
+              >
+                Refresh inventory
+              </button>
+            ) : (
+              <SubmitButton action={action} />
+            )}
 
             <button
               type="button"
-              onClick={onClose}
+              onClick={needsRefresh ? closeAndRefresh : onClose}
               disabled={pending}
               className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >

@@ -35,6 +35,7 @@ const managementResponseSchema = z.discriminatedUnion(
         "access_denied",
         "invalid_action",
         "endpoint_not_found",
+        "stale_endpoint",
         "endpoint_disabled",
         "invalid_credential",
         "already_disabled",
@@ -50,6 +51,7 @@ export type EndpointManagementFailureReason =
   | "access_denied"
   | "invalid_action"
   | "endpoint_not_found"
+  | "stale_endpoint"
   | "endpoint_disabled"
   | "invalid_credential"
   | "already_disabled"
@@ -73,13 +75,24 @@ export type EndpointManagementResult =
 
 export async function manageEndpoint(
   endpointId: string,
-  action: EndpointAction
+  action: EndpointAction,
+  expectedVersion: number
 ): Promise<EndpointManagementResult> {
 
   const parsedId = uuidSchema.safeParse(endpointId);
   const parsedAction = actionSchema.safeParse(action);
 
-  if (!parsedId.success || !parsedAction.success) {
+  const parsedVersion = z.number()
+    .int()
+    .min(0)
+    .max(2147483647)
+    .safeParse(expectedVersion);
+
+  if (
+    !parsedId.success ||
+    !parsedAction.success ||
+    !parsedVersion.success
+  ) {
     throw new Error("Invalid endpoint management request.");
   }
 
@@ -109,6 +122,7 @@ export async function manageEndpoint(
       p_actor_session_id: identity.sessionId,
       p_endpoint_id: parsedId.data,
       p_action: parsedAction.data,
+      p_expected_version: parsedVersion.data,
       p_token_hash: credential?.tokenHash ?? null,
       p_token_prefix: credential?.tokenPrefix ?? null,
     }

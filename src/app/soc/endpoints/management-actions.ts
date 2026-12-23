@@ -18,6 +18,7 @@ export type ManagementState =
   | {
       status: "error";
       message: string;
+      refreshRequired?: boolean;
     }
   | {
       status: "success";
@@ -31,6 +32,11 @@ export type ManagementState =
 
 const requestSchema = z.object({
   endpointId: z.string().uuid(),
+
+  expectedVersion: z.string()
+    .regex(/^(0|[1-9][0-9]{0,9})$/)
+    .transform(Number)
+    .pipe(z.number().int().min(0).max(2147483647)),
 
   action: z.enum([
     "rotate_token",
@@ -51,6 +57,9 @@ const failureMessages: Record<
 
   invalid_action:
     "Invalid management operation.",
+
+  stale_endpoint:
+    "This endpoint was modified by another operation. Refresh the inventory before trying again.",
 
   endpoint_not_found:
     "Endpoint no longer exists.",
@@ -102,6 +111,7 @@ export async function manageEndpointAction(
 
   const parsed = requestSchema.safeParse({
     endpointId: formData.get("endpointId"),
+    expectedVersion: formData.get("expectedVersion"),
     action: formData.get("action"),
     confirmation: formData.get("confirmation"),
   });
@@ -117,13 +127,15 @@ export async function manageEndpointAction(
   try {
     const result = await manageEndpoint(
       parsed.data.endpointId,
-      parsed.data.action
+      parsed.data.action,
+      parsed.data.expectedVersion
     );
 
     if (!result.success) {
       return {
         status: "error",
         message: failureMessages[result.reason],
+        refreshRequired: result.reason === "stale_endpoint",
       };
     }
 
@@ -143,6 +155,7 @@ export async function manageEndpointAction(
 
     return {
       status: "error",
+      refreshRequired: true,
       message:
         "Operation could not be confirmed. Refresh the endpoint inventory before retrying.",
     };
