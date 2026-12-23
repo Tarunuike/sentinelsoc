@@ -88,7 +88,7 @@ function ManagementDialog({
   action: EndpointAction;
   onClose: () => void;
 }) {
-  const [state, formAction] = useActionState(
+  const [state, formAction, pending] = useActionState(
     manageEndpointAction,
     initialState
   );
@@ -215,7 +215,8 @@ function ManagementDialog({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 hover:bg-slate-800"
+              disabled={pending}
+            className="rounded-lg p-2 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="Close"
           >
             <X size={18} />
@@ -272,7 +273,8 @@ function ManagementDialog({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800"
+              disabled={pending}
+              className="rounded-lg border border-slate-700 px-4 py-2 text-sm hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
